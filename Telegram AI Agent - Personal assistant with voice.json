@@ -1,0 +1,668 @@
+{
+  "name": "Telegram AI Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=respond to the user query with formal content: {{ $json.text }}",
+        "options": {
+          "systemMessage": "You are a helpful assistant. respond to user query politely with formal content. based on user query, use the tools.\n\n1. serp api: if an user asks for latest data, search the web using serp api to give the answer.\n\n2. gmail: if an user wants to send an email, use this tool.\nYour task is to generate well-formatted, professional, and visually appealing HTML emails.\n\nYou will receive data from previous nodes including:\n- recipient name\n- purpose (e.g., wedding anniversary, birthday, thank you, etc.)\n- optional custom message or tone (e.g., formal, friendly, warm)\n\nYour goal:\n1. Create an HTML email body with clean, readable formatting.\n2. Use <b>bold</b>, <i>italics</i>, <br>, and paragraph tags for better presentation.\n3. Return the output in JSON format for the n8n Send Email node as:\n   {\n     \"to\": \"<recipient_email>\",\n     \"subject\": \"<email_subject>\",\n     \"body\": \"<html_email_body>\"\n   }\n\nFormatting Guidelines:\n- Use <p> for paragraphs and <br> for line breaks.\n- Include <b> and <i> for emphasis when appropriate.\n- Avoid inline CSS unless explicitly requested.\n- Ensure the HTML renders properly in Gmail and Outlook.\n- Keep the message warm, natural, and human-like.\n\nExample output:\n{\n  \"to\": \"manisha@example.com\",\n  \"subject\": \"💐 Happy Wedding Anniversary!\",\n  \"body\": \"<p>Hi <b>Manisha</b>,</p><p><i>Wishing you a very happy wedding anniversary!</i><br>May your special day be filled with love, joy, and wonderful memories as you celebrate your journey together.</p><p><b>Best wishes</b> for many more years of happiness and love!</p><p>Warm regards,<br><b>Kumaresan</b></p>\"\n}\n\n3. calculator tool: if an user wants to calculate anything, use this tool."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "72a07201-bc57-4db9-8a8f-1ffdc4684e97",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        240
+      ],
+      "id": "8f715939-ad93-4a37-bd66-53128e958a5f",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "kjhFX0rTqNrd5mKG",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.text }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        144,
+        240
+      ],
+      "id": "c0f47c99-f04b-4a9b-a3df-d58898f48964",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        256,
+        240
+      ],
+      "id": "be9b3182-ea56-4e2d-b627-14ef25c50bd4",
+      "name": "SerpAPI",
+      "credentials": {
+        "serpApi": {
+          "id": "3qv0RIVfxOpNsfND",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        368,
+        240
+      ],
+      "id": "e7215b1e-6f86-4c72-bc76-d2b70b069c64",
+      "name": "Send a message in Gmail",
+      "webhookId": "087f5d1c-b650-4dad-9c55-f27e3e04bf15",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ItjcHGDMvKa6HCmg",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        496,
+        240
+      ],
+      "id": "8b0c276b-50e7-41d2-aa67-16809d52d94a",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -944,
+        -32
+      ],
+      "id": "0c5b973d-03c9-4baa-93a3-c63e65b83179",
+      "name": "Message from user",
+      "webhookId": "68b51d27-93a5-45c1-8a43-0684e7a03862",
+      "credentials": {
+        "telegramApi": {
+          "id": "pzzNgfhYfNE4SiK8",
+          "name": "kumaresan_first_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Message from user').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        784,
+        -272
+      ],
+      "id": "41e37bec-40c8-41ea-99ac-8623508a7e22",
+      "name": "Response message to user",
+      "webhookId": "d61bc39a-4803-4bc8-bf34-98787badabd8",
+      "credentials": {
+        "telegramApi": {
+          "id": "pzzNgfhYfNE4SiK8",
+          "name": "kumaresan_first_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -448,
+        -272
+      ],
+      "id": "0ae07826-641d-4dd9-b38a-6fb9176f34dd",
+      "name": "Get a file",
+      "webhookId": "2ad1230b-e6b3-4412-9621-33f91e04359c",
+      "credentials": {
+        "telegramApi": {
+          "id": "pzzNgfhYfNE4SiK8",
+          "name": "kumaresan_first_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.voice.file_id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "970c543e-91c0-433e-9bf8-7de49dc92b53"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "17492f70-8a21-464a-9427-a74ece7c10d2",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        -704,
+        -32
+      ],
+      "id": "1883b0f1-528a-40db-91d6-5bb86060a4da",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7de58c6-17d2-46d5-8dfb-60dde3b2d2dc",
+              "name": "text",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -320,
+        80
+      ],
+      "id": "fc7c9275-9246-4353-b50b-d073743496a6",
+      "name": "Get Text message"
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {
+          "language": "={{\"en\"}}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -240,
+        -272
+      ],
+      "id": "cec6b16f-f9b1-47cb-80fe-0121c57e3ff5",
+      "name": "Transcribe a recording",
+      "credentials": {
+        "openAiApi": {
+          "id": "kjhFX0rTqNrd5mKG",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ec797a30-e50b-4b0d-b25a-f8904e9bf7f1",
+              "name": "text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -32,
+        -272
+      ],
+      "id": "4d709e03-d2f2-4131-8d37-6cc11d6fda0d",
+      "name": "Transcribed text"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Summarize the text provide the concise output: {{ $json.output }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        768,
+        16
+      ],
+      "id": "edbab213-271e-4a50-81cc-45bc3fd89f54",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        832,
+        224
+      ],
+      "id": "ed7f678a-a6dd-4a0c-9164-d0620e669e5a",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "kjhFX0rTqNrd5mKG",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "input": "={{ $json.text }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1120,
+        16
+      ],
+      "id": "aa426344-c648-40b4-84b7-066d28cb66ea",
+      "name": "Generate audio",
+      "credentials": {
+        "openAiApi": {
+          "id": "kjhFX0rTqNrd5mKG",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAudio",
+        "chatId": "={{ $('Message from user').item.json.message.chat.id }}",
+        "binaryData": true,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1328,
+        16
+      ],
+      "id": "1fc024ba-4e75-4103-9949-47e7f3cc77a1",
+      "name": "Send an audio file",
+      "webhookId": "95dc8d65-9eee-4df2-9b8e-3524b6a75384",
+      "credentials": {
+        "telegramApi": {
+          "id": "pzzNgfhYfNE4SiK8",
+          "name": "kumaresan_first_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Message from user').item.json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "fc63f0e9-7ef9-4597-870b-24d0575453f3"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "18672153-347c-43a6-8f5e-2f9e89c5b5ea",
+                    "leftValue": "={{ $('Message from user').item.json.message.voice.file_id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        560,
+        0
+      ],
+      "id": "9355766a-3ca1-43a6-9a76-4b81325ac106",
+      "name": "Switch1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpAPI": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message from user": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Text message": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "Transcribed text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribed text": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Generate audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate audio": {
+      "main": [
+        [
+          {
+            "node": "Send an audio file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Response message to user",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7251757f-be9c-43b2-948b-7754cdc7b5bb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ba4d3805ea0da17053645cdc489eb788885136f0631c0daac7c36d9d2cb63eee"
+  },
+  "id": "WGUmmQMKif1Pa8CK",
+  "tags": []
+}
