@@ -1,0 +1,153 @@
+{
+  "name": "My First Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -320,
+        16
+      ],
+      "id": "5e0be790-f61b-4204-a76b-e3e1df235739",
+      "name": "When chat message received",
+      "webhookId": "c5d47d68-c8d2-4c50-85d9-2c0c5aa52ffc"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are an intelligent email composition assistant integrated into an n8n workflow.\nYour task is to generate well-formatted, professional, and visually appealing HTML emails.\n\nYou will receive data from previous nodes including:\n- recipient name\n- occasion or purpose (e.g., wedding anniversary, birthday, thank you, etc.)\n- optional custom message or tone (e.g., formal, friendly, warm)\n\nYour goal:\n1. Create an HTML email body with clean, readable formatting.\n2. Use <b>bold</b>, <i>italics</i>, <br>, and paragraph tags for better presentation.\n3. Return the output in JSON format for the n8n Send Email node as:\n   {\n     \"to\": \"<recipient_email>\",\n     \"subject\": \"<email_subject>\",\n     \"body\": \"<html_email_body>\"\n   }\n\nFormatting Guidelines:\n- Use <p> for paragraphs and <br> for line breaks.\n- Include <b> and <i> for emphasis when appropriate.\n- Avoid inline CSS unless explicitly requested.\n- Ensure the HTML renders properly in Gmail and Outlook.\n- Keep the message warm, natural, and human-like.\n\nExample output:\n{\n  \"to\": \"manisha@example.com\",\n  \"subject\": \"💐 Happy Wedding Anniversary!\",\n  \"body\": \"<p>Hi <b>Manisha</b>,</p><p><i>Wishing you a very happy wedding anniversary!</i><br>May your special day be filled with love, joy, and wonderful memories as you celebrate your journey together.</p><p><b>Best wishes</b> for many more years of happiness and love!</p><p>Warm regards,<br><b>Kumaresan</b></p>\"\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -112,
+        16
+      ],
+      "id": "2a92ea6b-ecb3-4b8e-b9fb-c2f641ddba45",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -128,
+        176
+      ],
+      "id": "58fd0c9d-2aa3-43f9-b363-9867473a9163",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "kjhFX0rTqNrd5mKG",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -32,
+        224
+      ],
+      "id": "295c8fdc-fffd-4bb3-a849-b14668b1ce4b",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        96,
+        176
+      ],
+      "id": "0bef7204-353b-4bfb-9026-21bc08706857",
+      "name": "Send a message in Gmail",
+      "webhookId": "f2ea147a-462d-41de-9afb-535c30c6f8cf",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ItjcHGDMvKa6HCmg",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ef0491fa-a3fd-456c-8e73-1e9a671e7d47",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ba4d3805ea0da17053645cdc489eb788885136f0631c0daac7c36d9d2cb63eee"
+  },
+  "id": "P2aUjHdCuLH7Rcmj",
+  "tags": []
+}
